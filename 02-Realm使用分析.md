@@ -24,3 +24,51 @@ RLMArray 只能够包含 RLMObject 类型，诸如 NSString 之类的基础类�
 
 您可以订阅 Realm 通知，以了解 Realm 数据何时发生了更新，比如说可以决定应用 UI 何时进行刷新，而无需重新检索 RLMResults。
 
+数据迁移
+> + 本地迁移
+> > 1.值的更新
+
+> > 2.属性重命名
+***
+
+***
+
+***
+
+
+> > 3.线性迁移
+> + 迁移同步 
+
+### 支持的数据类型
+Realm 支持下述属性类型：**`BOOL`**、**`bool`**、**`int`**、**`NSInteger`**、**`long`**、**`long long`**、**`float`**、**`double`**、**`NSString`**、**`NSDate`**、**`NSData`** 以及 被特殊类型标记的 **`NSNumber`** 。
+
+CGFloat 属性被取消了，因为它不具备平台独立性。
+
+您可以使用 `RLMArray<Object *><Object>` 和 RLMObject 的相关子类来构建关系模型，诸如一对多、一对一等。
+
+RLMArray 支持 Objective-C 泛型。下面是不同类型的属性定义含义，以及相关用途：
+* `RLMArray` 属性类型。
+* `<Object *>` 泛型特化。这可以在编译时防止错误对象类型数组的使用。
+* `<Object>` RLMArray 所遵守的协议。可以让 Realm 知晓如何在运行时确定该模型的架构。
+
+属性备忘单
+这个表格提供了声明模型属性的简易参考：
+
+| 类型 |	非可空值形式   |	可空值形式 |
+| -- | -- | -- |
+| Bool |	@property BOOL value; |	@property NSNumber<RLMBool> *value; |
+| Int |	@property int value;|	@property NSNumber<RLMInt> *value;|
+|Float|	@property float value;|	@property NSNumber<RLMFloat> *value;|
+|Double|	@property double value;|	@property NSNumber<RLMDouble> *value;|
+|String|	@property NSString *value; 1|	@property NSString *value;|
+|Data|	@property NSData *value; 1|	@property NSData *value;|
+|Date|	@property NSDate *value; 1|	@property NSDate *value;|
+|Object|	不存在：必须是可空值|	@property Object *value;|
+|List|	@property RLMArray<Class *><Class> *value;|	不存在：必须是非可空值|
+|LinkingObjects|	@property (readonly) RLMLinkingObjects<Object *> *value; 2|	不存在：必须是非可空值|
+
+### 数据模型
+* `Realm` 移动端数据库容器的一个实例
+* `RLMRealmConfiguration` 在打开 Realm 数据库之前，可以对其进行配置。通过创建一个 RLMRealmConfiguration 的对象实例，然后配置相应的属性
+* `RLMObject `
+* `RLMResults`
