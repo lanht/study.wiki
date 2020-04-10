@@ -12,6 +12,7 @@ RLMArray 只能够包含 RLMObject 类型，诸如 NSString 之类的基础类�
 与传统数据库相比，Realm 查询引擎的一个独特特性就是：它能够用很小的事务开销来实现链式查询，而不是每条查询都要接二连三地分别去单独访问数据库服务器。  
 
 您可以订阅 Realm 通知，以了解 Realm 数据何时发生了更新，比如说可以决定应用 UI 何时进行刷新，而无需重新检索 RLMResults。
+
 ---
 ## Realm数据库
 ### （一）打开数据库
@@ -97,12 +98,13 @@ if (!realm) {
 #### 5.预植 Realm 数据库
 为应用提供一些初始数据的做法非常常见，这样就让用户在首次启动时进行访问。具体做法是：
 
-1.首先，向 Realm 数据库中植入数据。所使用的数据模型应当与最终发布应用时所使用的 Realm 数据模型相同，然后向数据库中写入所需要的初始数据。由于 Realm 文件是跨平台的，因此您可以使用 macOS 应用（参见我们的 JSONImport 示例）,或者运行在模拟器中的 iOS 应用来完成数据的植入；
-2.在生成此 Realm 文件的代码中，最后您应当制作一个此数据库的压缩版本（参见 -[RLMRealm writeCopyToPath:error:])）。这可以减少 Realm 文件的大小，使您的应用体积更小，便于用户下载。
-3.将您 Realm 文件的压缩版本拖曳到应用的 Xcode 项目导航栏中；
-4.前往 Xcode 中应用目标的 “Build Phases” 选项卡，将 Realm 文件添加到 “Copy Bundle Resources” 构建阶段中。
-5.此时，应用已经可以访问该预植 Realm 文件 (bundled Realm) 了。您可以使用 `[[NSBundle mainBundle] pathForResource:ofType:]` 来获取路径；
-6.如果预植 Realm 数据库中的数据是固定不变、不需要修改的，那么您可以在 `RLMRealmConfiguration` 对象中，通过设置 readOnly = true 来直接从该路径中打开此文件。否则，如果要对初始数据进行更改的话，您需要使用` [[NSFileManager defaultManager] copyItemAtPath:toPath:error:]` 将预植文件复制到应用的 Documents 目录下。
+1.首先，向 Realm 数据库中植入数据。所使用的数据模型应当与最终发布应用时所使用的 Realm 数据模型相同，然后向数据库中写入所需要的初始数据。由于 Realm 文件是跨平台的，因此您可以使用 macOS 应用（参见我们的 JSONImport 示例）,或者运行在模拟器中的 iOS 应用来完成数据的植入；  
+2.在生成此 Realm 文件的代码中，最后您应当制作一个此数据库的压缩版本（参见 -[RLMRealm writeCopyToPath:error:])）。这可以减少 Realm 文件的大小，使您的应用体积更小，便于用户下载。  
+3.将您 Realm 文件的压缩版本拖曳到应用的 Xcode 项目导航栏中；    
+4.前往 Xcode 中应用目标的 “Build Phases” 选项卡，将 Realm 文件添加到 “Copy Bundle Resources” 构建阶段中。  
+5.此时，应用已经可以访问该预植 Realm 文件 (bundled Realm) 了。您可以使用 `[[NSBundle mainBundle] pathForResource:ofType:]` 来获取路径；  
+6.如果预植 Realm 数据库中的数据是固定不变、不需要修改的，那么您可以在 `RLMRealmConfiguration` 对象中，通过设置 readOnly = true 来直接从该路径中打开此文件。否则，如果要对初始数据进行更改的话，您需要使用` [[NSFileManager defaultManager] copyItemAtPath:toPath:error:]` 将预植文件复制到应用的 Documents 目录下。  
+
 ---
 
 ## 常用类
@@ -113,6 +115,7 @@ if (!realm) {
 * `RLMArray ` 表示模型之间的**对多关系**。
 * RLMLinkingObjects 类，表示模型之间的双向关系](#inverse-relationships)。
 * RLMCollection 协议，定义了所有 Realm 集合的常用接口。
+
 ---
 ## 数据模型
 ### 1.支持的数据类型
