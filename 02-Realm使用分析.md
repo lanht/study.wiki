@@ -1,11 +1,5 @@
 # Realm
-
-数据模型，关系，操作对象
-
-Realm无法实现的事情
-多态类之间的强制转换（例如：子类转换为另一个子类，子类转换为父类，父类转换成子类，等等）；
-同时对多个类进行检索；
-包含多个类的容器（RLMArray 以及 RLMResults）。
+Realm 数据库是 Realm 移动端数据库容器的一个实例。Realm 数据库可以是本地化的，也可以是可同步的。
 
 RLM_ARRAY_TYPE 宏创建了一个协议，从而允许您使用 RLMArray<Dog> 这种语法。如果这条宏没有放置在模型接口定义的底部，那么这个模型类就必须前置声明。
 
@@ -15,31 +9,113 @@ RLM_ARRAY_TYPE 宏创建了一个协议，从而允许您使用 RLMArray<Dog> �
 
 RLMArray 只能够包含 RLMObject 类型，诸如 NSString 之类的基础类型是无法包含在内的。
 
-对象存储
-> 1. 创建
-> 2. 更新
-> 3. 删除
-
-与传统数据库相比，Realm 查询引擎的一个独特特性就是：它能够用很小的事务开销来实现链式查询，而不是每条查询都要接二连三地分别去单独访问数据库服务器。
+与传统数据库相比，Realm 查询引擎的一个独特特性就是：它能够用很小的事务开销来实现链式查询，而不是每条查询都要接二连三地分别去单独访问数据库服务器。  
 
 您可以订阅 Realm 通知，以了解 Realm 数据何时发生了更新，比如说可以决定应用 UI 何时进行刷新，而无需重新检索 RLMResults。
+---
+## Realm数据库
+### （一）打开数据库
+要打开一个 Realm 数据库，首先需要初始化一个新的 `RLMRealm` 对象：
+```objc
+RLMRealm *realm = [RLMRealm defaultRealm];
 
-数据迁移
-> + 本地迁移
-> > 1.值的更新
+[realm transactionWithBlock:^{
+    [realm addObject:mydog];
+}];
+```
 
-> > 2.属性重命名
-***
+#### 1.配置 Realm 数据库
+在打开 `Realm` 数据库之前，可以对其进行配置。通过创建一个 `RLMRealmConfiguration` 的对象实例，然后配置相应的属性。通过创建并自定义相关的配置值，使得您可以实现个性化的设置，包括如下方面：
++ 对于本地 `Realm` 数据库而言，可以配置 `Realm` 文件在磁盘上的路径；
++ 对于可同步 `Realm` 数据库而言，可以配置管理该 `Realm` 数据库的用户，以及 `Realm` 数据库在 `Realm` 对象服务器上的远程路径；
++ 对于架构版本之间发生变化的 `Realm` 数据库而言，可以通过迁移功能来控制旧架构的 `Realm` 数据该如何更新到最新的架构。
++ 对于存储的数据量过大、或者数据频繁发生变化的 Realm 数据库而言，可以通过压缩功能来控制 Realm 文件该如何实现压缩，从而确保能高效地利用磁盘空间。  
+要应用配置，可以在每次需要获取 Realm 实例的时候，通过向` +[RLMRealm realmWithConfiguration:config error:&err]` 方法传递该配置对象，或者通过 `[RLMRealmConfiguration setDefaultConfiguration:config]` 方法，将默认 Realm 数据库的默认配置设置为我们所需的配置。
 
-***
+例如，假设有一个应用要求用户必须要登录到 Web 后端服务器中，并且需要支持账户快速切换功能的话。 那么您可以通过以下代码，来为每个账户提供一个独立的 Realm 数据库，并且当前账户所使用的数据库将作为默认 Realm 数据库来使用：
+```objc
+@implementation SomeClass
++ (void)setDefaultRealmForUser:(NSString *)username {
+    RLMRealmConfiguration *config = [RLMRealmConfiguration defaultConfiguration];
 
-***
+    // 使用默认的目录，但是请将文件名替换为用户名
+    config.fileURL = [[[config.fileURL URLByDeletingLastPathComponent]
+                            URLByAppendingPathComponent:username]
+                            URLByAppendingPathExtension:@"realm"];
 
+    // 将该配置设置为默认 Realm 配置
+    [RLMRealmConfiguration setDefaultConfiguration:config];
+}
+@end
+```
+您可以创建多个配置对象，这样便可以单独控制各个 Realm 数据库的版本、架构以及位置。
+```objc
+RLMRealmConfiguration *config = [RLMRealmConfiguration defaultConfiguration];
 
-> > 3.线性迁移
-> + 迁移同步 
+// 获取预植数据库文件的 URL
+config.fileURL = [[NSBundle mainBundle] URLForResource:@"MyBundledData" withExtension:@"realm"];
+// 以只读模式打开该文件，这是因为应用的预植数据库是不可写的
+config.readOnly = YES;
 
-## 支持的数据类型
+// 使用该配置来打开 Realm 数据库
+RLMRealm *realm = [RLMRealm realmWithConfiguration:config error:nil];
+
+// 从预植 Realm 数据库中读取某些数据
+RLMResults<Dog *> *dogs = [Dog objectsInRealm:realm where:@"age > 5"];
+```
+
+#### 2.默认Realm数据库
+您或许已经注意到，我们是通过调用 `[RLMRealm defaultRealm]` 来初始化 realm 变量并访问的。这个方法会返回一个 `RLMRealm` 对象，该对象映射到应用 `Documents` 文件夹（iOS）或者 `Application Support` 文件夹（macOS）中的 default.realm 文件。
+
+Realm API 中的许多方法都存在一个接受 `RLMRealm` 实例为参数的版本，以及另一个使用默认 `Realm` 数据库的便利版本。例如，`[RLMObject allObjects]` 等同于 `[RLMObject allObjectsInRealm:[RLMRealm defaultRealm]]`。
+
+请注意，默认的 Realm 构造方法和默认的 Realm 便利方法均不允许进行错误处理；只有在初始化 Realm 数据库不可能失败的情况下，才去使用它们。欲了解更多详情，请参见文档的错误处理部分。
+
+#### 3.内存中 Realm 数据库
+通过配置 RLMRealmConfiguration 中的 inMemoryIdentifier 属性，而不是 fileURL 属性，这样就能够创建一个完全在内存中运行的 Realm 数据库 (in-memory Realm)，它将不会存储在磁盘当中。设置 inMemoryIdentifier 会将 fileURL 置为 nil（反之亦然）。
+```objc
+RLMRealmConfiguration *config = [RLMRealmConfiguration defaultConfiguration];
+config.inMemoryIdentifier = @"MyInMemoryRealm";
+RLMRealm *realm = [RLMRealm realmWithConfiguration:config error:nil];
+````
+内存中 Realm 数据库无法在应用启动期间存储数据，但是 Realm 数据库的其他功能都能正常使用，包括查询、关系以及线程安全。 如果您需要提供一种灵活的数据访问方式，而不占用磁盘空间的话，那么这是一个很有用的选择。
+
+#### 4.错误处理
+与任何磁盘 I/O 操作类似，如果资源受到限制，那么创建 RLMRealm 实例有可能会失败。实际上，只有在指定线程中第一次创建 Realm 实例时才可能会发生这种情况。在同一个线程中继续访问 Realm 数据库将会重用缓存的实例，这个操作是不可能失败的。
+
+为了处理在指定线程中第一次创建 `Realm` 数据库时所发生的错误，我们提供了一个 `NSError` 指针类型的 `error` 参数：
+```objc
+NSError *error = nil;
+
+RLMRealmConfiguration *config = [RLMRealmConfiguration defaultConfiguration];
+RLMRealm *realm = [RLMRealm realmWithConfiguration:config error:&error];
+if (!realm) {
+    // 错误处理
+}
+```
+
+#### 5.预植 Realm 数据库
+为应用提供一些初始数据的做法非常常见，这样就让用户在首次启动时进行访问。具体做法是：
+
+1.首先，向 Realm 数据库中植入数据。所使用的数据模型应当与最终发布应用时所使用的 Realm 数据模型相同，然后向数据库中写入所需要的初始数据。由于 Realm 文件是跨平台的，因此您可以使用 macOS 应用（参见我们的 JSONImport 示例）,或者运行在模拟器中的 iOS 应用来完成数据的植入；
+2.在生成此 Realm 文件的代码中，最后您应当制作一个此数据库的压缩版本（参见 -[RLMRealm writeCopyToPath:error:])）。这可以减少 Realm 文件的大小，使您的应用体积更小，便于用户下载。
+3.将您 Realm 文件的压缩版本拖曳到应用的 Xcode 项目导航栏中；
+4.前往 Xcode 中应用目标的 “Build Phases” 选项卡，将 Realm 文件添加到 “Copy Bundle Resources” 构建阶段中。
+5.此时，应用已经可以访问该预植 Realm 文件 (bundled Realm) 了。您可以使用 `[[NSBundle mainBundle] pathForResource:ofType:]` 来获取路径；
+6.如果预植 Realm 数据库中的数据是固定不变、不需要修改的，那么您可以在 `RLMRealmConfiguration` 对象中，通过设置 readOnly = true 来直接从该路径中打开此文件。否则，如果要对初始数据进行更改的话，您需要使用` [[NSFileManager defaultManager] copyItemAtPath:toPath:error:]` 将预植文件复制到应用的 Documents 目录下。
+---
+
+## 常用类
+* `Realm` 移动端数据库容器的一个实例
+* `RLMRealmConfiguration` 在打开 Realm 数据库之前，可以对其进行配置。通过创建一个 RLMRealmConfiguration 的对象实例，然后配置相应的属性
+* `RLMObject `
+* `RLMResults` 表示**检索**所返回的对象集合。
+* `RLMArray ` 表示模型之间的**对多关系**。
+* RLMLinkingObjects 类，表示模型之间的双向关系](#inverse-relationships)。
+* RLMCollection 协议，定义了所有 Realm 集合的常用接口。
+---
+## 数据模型
+### 1.支持的数据类型
 Realm 支持下述属性类型：**`BOOL`**、**`bool`**、**`int`**、**`NSInteger`**、**`long`**、**`long long`**、**`float`**、**`double`**、**`NSString`**、**`NSDate`**、**`NSData`** 以及 被特殊类型标记的 **`NSNumber`** 。
 
 CGFloat 属性被取消了，因为它不具备平台独立性。
@@ -51,7 +127,116 @@ RLMArray 支持 Objective-C 泛型。下面是不同类型的属性定义含义�
 * `<Object *>` 泛型特化。这可以在编译时防止错误对象类型数组的使用。
 * `<Object>` RLMArray 所遵守的协议。可以让 Realm 知晓如何在运行时确定该模型的架构。
 
-属性备忘单
+### 2.必要属性
+通常情况下，NSString *、NSData * 以及 NSDate * 属性可以设置为 nil。如果你必须需要这些值来进行展示的话，那么可以重写 RLMObject 子类的 +requiredProperties 方法。
+
+例如，对于下述模型定义而言，尝试将 name 属性设置为 nil 将会抛出异常，但是将 birthday 属性设置为 nil 则是允许的：
+```objc
+@interface Person : RLMObject
+@property NSString *name;
+@property NSDate *birthday;
+@end
+
+@implementation Person
++ (NSArray *)requiredProperties {
+    return @[@"name"];
+}
+@end
+```
+使用 NSNumber * 属性来存储可空数字。由于对于不同类型的数字而言，Realm 均使用了不同的存储格式，因此该属性必须由 RLMInt、RLMFloat、RLMDouble 或者 RLMBool 所标记。所有赋给该属性的值都会被转换为指定的类型。
+
+请注意，NSDecimalNumber 值只能够分配给 RLMDouble 属性，并且 Realm 会存储双进度浮点数的近似值，而不是基础的十进制数值。
+
+如果我们打算存储某人的年龄，而不是存储生日的话，那么还要允许不知道用户年龄的时候，可以将其设置为 nil：
+```objc
+@interface Person : RLMObject
+@property NSString *name;
+@property NSNumber<RLMInt> *age;
+@end
+
+@implementation Person
++ (NSArray *)requiredProperties {
+    return @[@"name"];
+}
+@end
+```
+**RLMProperty 子类属性始终可以为 nil，因此无法包含在 requiredProperties 当中，此外 RLMArray 不支持存储 nil。**
+
+### 3.主键
+重写 +primaryKey 可以设置模型的主键。声明主键允许对象的查询和更新更加高效，并且会强制要求每个值保持唯一性。一旦将带有主键的对象添加到 Realm 数据库，那么该对象的主键将无法更改。
+```objc
+@interface Person : RLMObject
+@property NSInteger id;
+@property NSString *name;
+@end
+
+@implementation Person
++ (NSString *)primaryKey {
+    return @"id";
+}
+@end
+```
+
+### 4.索引属性
+要为某个属性建立索引，那么重写 +indexedProperties 即可。与主键类似，索引会稍微减慢写入速度，但是使用比较运算符进行查询的速度将会更快（它同样会造成 Realm 文件体积的增大，因为需要存储索引。）当您需要为某些特定情况优化读取性能的时候，那么最好添加索引。
+```objc
+@interface Book : RLMObject
+@property float price;
+@property NSString *title;
+@end
+
+@implementation Book
++ (NSArray *)indexedProperties {
+    return @[@"title"];
+}
+@end 
+```
+### 5.被忽略属性
+如果您不想将模型中的某些字段保存在 Realm 数据库中，那么可以重写 +ignoredProperties。Realm 不会干涉这些属性的正常操作；它们被成员变量所持有，并且可以随意重写它们的 Setter 和 Getter。
+```objc
+@interface Person : RLMObject
+@property NSInteger tmpID;
+@property (readonly) NSString *name; // 只读属性会被自动忽略
+@property NSString *firstName;
+@property NSString *lastName;
+@end
+
+@implementation Person
++ (NSArray *)ignoredProperties {
+    return @[@"tmpID"];
+}
+- (NSString *)name {
+    return [NSString stringWithFormat:@"%@ %@", self.firstName, self.lastName];
+}
+@end
+```
+被忽略属性的行为与正常属性完全相同。不过它们不支持 Realm 属性所特有的功能（例如：无法在查询中使用，也无法触发通知）。这些属性仍能够使用 KVO 进行观察。
+
+### 6.默认属性值
+重写 `+defaultPropertyValues`， 可以在每次创建对象时为属性提供默认值。
+```objc
+@interface Book : RLMObject
+@property float price;
+@property NSString *title;
+@end
+
+@implementation Book
++ (NSDictionary *)defaultPropertyValues {
+    return @{@"price" : @0, @"title": @""};
+}
+@end
+```
+
+### 7.属性特性
+Realm 将会忽略诸如 `nonatomic`、`atomic`、`strong`、`copy`、`weak` 之类的 Objective-C 属性特性。这些特性对于 Realm 存储机制而言并没有意义。Realm 有自己优化过的存储语义。所以为了避免有人对代码产生误解，我们建议您在编写模型时不要附加任何属性特性。不过，如果您切实设置了属性特性，那么在有 `RLMObject` 被写入到 Realm 数据库之前，这些属性特性都会一直生效。
+
+无论该 `RLMObject` 对象是否被 Realm 数据库所管理，Getter 和 Setter 的自定名称仍然可以正常使用。
+
+由于未被管理的 Realm 对象（即不被 Realm 数据库所管理的 Realm 模型类实例）只是单纯的 NSObject 子类，因此其中的属性特性可以像其他 NSObject 对象一样被观察到。
+
+如果在 Swift 中使用 Realm Objective-C，那么模型属性需要添加 @objc dynamic var 特性，才能使这些属性能够访问到底层数据库的数据。（您同样可以用 objcMembers 来声明类，然后使用 dynamic var 来声明模型属性。）
+
+### 8.属性备忘单
 这个表格提供了声明模型属性的简易参考：
 
 | 类型 |	非可空值形式   |	可空值形式 |
@@ -67,12 +252,122 @@ RLMArray 支持 Objective-C 泛型。下面是不同类型的属性定义含义�
 |List|	@property RLMArray<Class *><Class> *value;|	不存在：必须是非可空值|
 |LinkingObjects|	@property (readonly) RLMLinkingObjects<Object *> *value; 2|	不存在：必须是非可空值|
 
-## 数据模型
-* `Realm` 移动端数据库容器的一个实例
-* `RLMRealmConfiguration` 在打开 Realm 数据库之前，可以对其进行配置。通过创建一个 RLMRealmConfiguration 的对象实例，然后配置相应的属性
-* `RLMObject `
-* `RLMResults`
-* `RLMArray `
+---
+## 模型继承
+Realm 允许对模型进行多级继承，从而允许跨模型实现代码复用，但是某些 Cocoa 特性是没有办法使用的，比如说那些支撑运行时类的多态性的特性。下面是可以实现的操作：  
++ 父类当中的类方法、实例方法和属性可以被子类继承；
++ 子类可以使用以父类为参数的方法和函数。
+  
+下列操作目前是无法实现的：  
++ 多态类之间的强制转换（例如：子类转换为另一个子类，子类转换为父类，父类转换成子类，等等）；
++ 同时对多个类进行检索；
++包含多个类的容器（RLMArray 以及 RLMResults）。
+
+此外，如果您的代码实现允许的话，我们建议您使用下述模式，即使用类组合模式来构建子类，从而将其他类当中的逻辑给包含进去：
+```objc
+// Base Model
+@interface Animal : RLMObject
+@property NSInteger age;
+@end
+@implementation Animal
+@end
+
+// 与 Animal 一并组合的模型
+@interface Duck : RLMObject
+@property Animal *animal;
+@property NSString *name;
+@end
+@implementation Duck
+@end
+
+@interface Frog : RLMObject
+@property Animal *animal;
+@property NSDate *dateProp;
+@end
+@implementation Frog
+@end
+
+// Usage
+Duck *duck =  [[Duck alloc] initWithValue:@{@"animal" : @{@"age" : @(3)}, @"name" : @"Gustav" }];
+```
+---
+## 关系
+#### 1.多对一关系
+要配置多对一或者一对一关系，在数据模型当中声明一个 RLMObject 子类类型的属性即可：
+```objc
+// Dog.h
+@interface Dog : RLMObject
+// ... 其余属性声明
+@property Person *owner;
+@end
+```
+操作关系属性的方法与其他属性类似：
+```objc
+Person *jim = [[Person alloc] init];
+Dog    *rex = [[Dog alloc] init];
+rex.owner = jim;
+```
+在使用 `RLMObject` 属性时，您可以使用正常的属性访问语法来访问嵌套属性。例如，`rex.owner.address.country` 将会遍历对象图，然后自动从 Realm 中检索出每个所需的对象。
+
+#### 2.多对多关系
+通过 `RLMArray` 属性，您可以为任意数量的对象或者所支持的原始类型之间构建关系。`RLMArray` 可以包含其它 `RLMObject` 类型，也可以包含简单类型的原始值，其接口与 `NSMutableArray` 非常类似。
+
+`RLMArray` 所包含的 `Realm` 对象可能会存储多个相同 Realm 对象的引用，即便对象带有主键也是如此。例如，您或许会创建一个空的 `RLMArray`，然后连续三次向其中插入同一个对象；每次分别使用 0、1、2 的元素索引来访问的时候，`RLMArray` 都会返回同一个对象。
+
+`RLMArray` 可以存储原始类型，从而代替一般的 `Realm` 对象。为了实现此功能， 请使用下列协议来约束 `RLMArray`：`RLMBool`、`RLMInt`、`RLMFloat`、`RLMDouble`、 `RLMString`、`RLMData` 或者 `RLMDate`。
+
+默认情况下，包含原始类型的 `RLMArray` 可能也会包含空值（由 `NSNull` 表示）。 将数组标记为非可空（通过在数组所在的模型对象类型中重写 `+requiredProperties:`）， 同样也会导致数组当中的值变为非可空。
+
+让我们给 `Person` 模型添加一个 `dogs` 属性，从而让其能够与多个 `Dog` 对象建立关系。首先，我们需要定义 `RLMArray<Dog>` 类型，也就是在 `Dog` 模型接口定义的底部使用这条宏：
+```objc
+// Dog.h
+@interface Dog : RLMObject
+// ... property declarations
+@end
+
+RLM_ARRAY_TYPE(Dog) // 定义 RLMArray<Dog> 类型
+```
+`RLM_ARRAY_TYPE` 宏创建了一个协议，从而允许您使用 `RLMArray<Dog>` 这种语法。如果这条宏没有放置在模型接口定义的底部，那么这个模型类就必须前置声明。
+
+接下来，您就可以声明 `RLMArray<Dog>` 类型的属性了：
+```objc
+// Person.h
+@interface Person : RLMObject
+// ...其他属性声明
+@property RLMArray<Dog *><Dog> *dogs;
+@end
+```
+您可以照常对 RLMArray 属性进行访问和赋值：
+```objc
+// Jim 是 Rex 和所有名为 "Fido" 狗狗的主人
+RLMResults<Dog *> *someDogs = [Dog objectsWhere:@"name contains 'Fido'"];
+[jim.dogs addObjects:someDogs];
+[jim.dogs addObject:rex];
+```
+注意，虽然可以给 `RLMArray` 属性赋值为 nil，但是这仅仅只会“清空”该数组，而不会将该数组给移除。这意味着您永远都可以向 `RLMArray` 属性中添加对象，即便其之前曾被置为 nil。
+
+`RLMArray` 属性会确保其内部的插入次序不会被打乱。
+
+**注意，目前暂时不支持对包含原始类型的 RLMArray 进行查询。**
+
+#### 3.双向关系
+关系是单向的。以 `Person` 和 `Dog` 这两个类为例。如果 `Person.dogs` 连接了一个 Dog 实例，那么您可以随着该连接从 `Person` 访问到对应的 `Dog`，但是是没有办法从 `Dog` 访问到对应的 `Person` 对象的。您可以设置一个一对一属性 `Dog.owner` 从而连接到 `Person`，但是这些连接实际上仍然是互相独立的。**给 `Person.dogs` 添加一个 `Dog` 对象并不会将该对象的 `Dog.owner` 属性设置为对应的 `Person`。为了解决这个问题，Realm 提供了连接对象属性，从而表示这种双向关系**
+```objc
+@interface Dog : RLMObject
+@property NSString *name;
+@property NSInteger age;
+@property (readonly) RLMLinkingObjects *owners;
+@end
+
+@implementation Dog
++ (NSDictionary *)linkingObjectsProperties {
+    return @{
+        @"owners": [RLMPropertyDescriptor descriptorWithClass:Person.class propertyName:@"dogs"],
+    };
+}
+@end
+```
+借助连接对象属性，可以从特定属性获取连接到指定对象的所有对象。Dog 对象可以拥有一个名为 owners 属性，它包含所有 dogs 属性有该 Dog 对象的 Person 对象。将这个 owners 属性设置为 RLMLinkingObjects 类型，然后重写 +[RLMObject linkingObjectsProperties] 来表示 owners 与 Person 模型对象之间的关系。
 
 ---
 ## 数据库操作-增删改查
