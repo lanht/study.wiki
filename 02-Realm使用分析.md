@@ -31,7 +31,8 @@
   - [同步迁移](#二迁移同步比较复杂不常用)
 ---
 
-# Realm
+# Realm 
+[官方文档](https://realm.io/cn/docs/objc/latest/#using-the-realm-framework)  
 Realm 数据库是 Realm 移动端数据库容器的一个实例。Realm 数据库可以是本地化的，也可以是可同步的。
 
 RLM_ARRAY_TYPE 宏创建了一个协议，从而允许您使用 RLMArray<Dog> 这种语法。如果这条宏没有放置在模型接口定义的底部，那么这个模型类就必须前置声明。
