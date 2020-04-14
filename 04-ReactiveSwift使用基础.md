@@ -431,3 +431,6 @@ let cocoaAction2 = CocoaAction<UIButton>(action) { _ in
 ```
 我们看到, 初始化CocoaAction需要两个参数, action和input, action定义了点击控件时执行的操作, 而input则定义了操作执行时输入的数据, input的类型需要合action.input的类型一一对应.
 这里只需要注意一点: **如果action的输入是一个变化值, 比如来自某个输入框textField, 那么你应该通过闭包来提供这个输入而不是直接传入textField.text**.
+
+### 参考地址
+ReactiveSwift 入门级 浅析：[https://blog.csdn.net/qq_34787935/article/details/97612594](https://blog.csdn.net/qq_34787935/article/details/97612594)
