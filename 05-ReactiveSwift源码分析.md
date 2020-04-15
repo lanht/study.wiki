@@ -227,9 +227,44 @@ let producer = Producer<Int> {[unowned self] (innerObserver, _) in
 2. 那么Producer.core._make闭包什么时候会执行呢? 答案是一旦有人调用Producer.start(outerObserver)函数时. _make会创建一个Signal并订阅outerObserver到Signal中, 然后将InnerObserver传入startHandler闭包并执行.  
 记住, Producer.start调用几次, Producer.core._make就会执行几次(也就是startHandler会执行几次).  
 
-
-
-
+### <~的实现概述
+```swift
+//数据源
+public protocol BindingSource: SignalProducerConvertible {
+    associatedtype Value
+    associatedtype Error: Swift.Error
+ 
+    var producer: SignalProducer<Value, Error> { get }
+}
+extension Signal: BindingSource {}
+extension SignalProducer: BindingSource {}
+ 
+ 
+//绑定目标提供者
+public protocol BindingTargetProvider {
+    associatedtype Value
+    var bindingTarget: BindingTarget<Value> { get }
+}
+//绑定目标
+public struct BindingTarget<Value>: BindingTargetProvider {
+    public let lifetime: Lifetime //这里定义何时取消订阅数据源
+    public let action: (Value) -> Void //这里定义了如何利用数据源发送的Value(一般来说就是简单的用Value设置某个属性)
+    ...其他代码 略
+}
+ 
+extension BindingTargetProvider {
+    @discardableResult
+    public static func <~ <Source: BindingSource>
+        (provider: Self, source: Source) -> Disposable?
+        where Source.Value == Value, Source.Error == NoError {
+        //订阅右边的数据源提供的producer, 在订阅回调中执行绑定目标的action闭包
+        return source.producer
+            .take(during: provider.bindingTarget.lifetime)
+            .startWithValues(provider.bindingTarget.action)
+    }
+}
+```
+可以看到<~的实现非常简单, 只有三行代码, 订阅右边的数据源提供的producer, 在订阅回调中执行绑定目标的action闭包.
 
 
 
