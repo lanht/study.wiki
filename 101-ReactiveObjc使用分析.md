@@ -216,4 +216,5 @@ RACSignal *reduceSignal = [RACSignal combineLatest:@[reduceSignalA, reduceSignal
 ## 参考链接:
 关于ReactiveObjC使用简介:[https://www.jianshu.com/p/14075b5ec5ff](https://www.jianshu.com/p/14075b5ec5ff)  
 关于ReactiveObjC原理及流程简介:[https://www.jianshu.com/p/fecbe23d45c1](https://www.jianshu.com/p/fecbe23d45c1)  
-『状态』驱动的世界:ReactiveCocoa[https://github.com/Draveness/analyze/blob/master/contents/ReactiveObjC/RACSignal.md](https://github.com/Draveness/analyze/blob/master/contents/ReactiveObjC/RACSignal.md)
+『状态』驱动的世界:ReactiveCocoa[https://github.com/Draveness/analyze/blob/master/contents/ReactiveObjC/RACSignal.md](https://github.com/Draveness/analyze/blob/master/contents/ReactiveObjC/RACSignal.md)  
+ ReactiveCocoa 最全常用API整理（可做为手册查询）:[https://www.jianshu.com/p/a4fefb434652?utm_campaign=hugo&utm_medium=reader_share&utm_content=note](https://www.jianshu.com/p/a4fefb434652?utm_campaign=hugo&utm_medium=reader_share&utm_content=note)
