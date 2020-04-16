@@ -266,5 +266,6 @@ extension BindingTargetProvider {
 ```
 可以看到<~的实现非常简单, 只有三行代码, 订阅右边的数据源提供的producer, 在订阅回调中执行绑定目标的action闭包.
 
-
+### 参考链接
+ReactiveSwift 官方文档翻译: [https://www.jianshu.com/p/d6d0b6e36f5a](https://www.jianshu.com/p/d6d0b6e36f5a)
 
