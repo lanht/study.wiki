@@ -53,3 +53,6 @@
 
 4、瞧不起 Charles？想删 iPhone 里的证书怎办？这小招还是要了解下的，比如换了台更炫的 Mac 电脑呢，是不是得删了这个碍眼文件呢。😄 到 "设置 - 通用 - 描述文件" 里选择 "Charles Proxy..." 文件，移除描述文件即可。
 
+### 连接
+iOS Charles 抓包 https 实战并篡改返回数据:[https://www.jianshu.com/p/e26151084add](https://www.jianshu.com/p/e26151084add)  
+Charles Proxy 官方文档: [https://www.charlesproxy.com/documentation/configuration/](https://www.charlesproxy.com/documentation/configuration/)
