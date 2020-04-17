@@ -4,7 +4,7 @@
 ![](images/charles/0.png)  
 
 下载安装 Charles 抓包软件。破解版下载：[http://www.sdifen.com/](http://www.sdifen.com/)  
-**本文主要讨论两点：iOS开发中利用 Charles 抓包 https 请求和利用 Charles 篡改返回数据。**
+**本文主要讨论两点：iOS开发中利用 Charles 抓包 https 请求和利用 Charles 篡改返回数据。**  
 1、安装 Charles 证书到电脑。  
 ![](images/charles/1.png)  
 
@@ -14,7 +14,7 @@
 信任成功后，可以抓取到网页的 https 数据啦。但是要抓取手机设备上的 https 数据，还需要进行下面的代理等操作。  
 ![](images/charles/3.png)
 
-**iPhone 上安装证书并设置网络代理**
+**iPhone 上安装证书并设置网络代理**  
 1、先在 Mac 设备的 Charles 进行如下操作。  
 ![](images/charles/4.png)
 
