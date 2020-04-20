@@ -8,6 +8,7 @@
 在图片前后各放一张图片即可
 
 ### 3，三图模式
+优化方法2  
 我们完全没必要创建n+2个UIImageView，其实3个已经足够（事实上也可以用两个实现，大家不妨自己思考一下），只要一直保持显示中间的UIImageView，滚动时动态更改三个UIImageView的图片即可。例如三个UIImageView默认放图片5、图片1、图片2，当前显示中间的UIImageView，也就是图片1,。如果向后滚动那么就会显示图片2，当图片2显示完整后迅速重新设置三个UIImageView的内容为图片1、图片2、图片3，然后通过contentOffset设置显示中间的UIImageView，也就是图片2。继续向后看到图片3，当图片3滚动完成迅速重新设置3个UIImageView的内容为图片2、图片3、图片4，然后设置contentOffset显示中间的UIImageView，也就是图片3。当然，向前滚动原理完全一样，如此就给用户一种循环错觉，而且不占用过多内存。
 ```objc
 @interface ViewController ()<UIScrollViewDelegate>
@@ -138,3 +139,5 @@ SDCycleScrollView采用大量叠加数据 + UICollectionView的复用技巧，�
 }
 ```
 
+参考链接
+无限循环的图片浏览器：[https://www.cnblogs.com/kenshincui/p/3913885.html](https://www.cnblogs.com/kenshincui/p/3913885.html)
