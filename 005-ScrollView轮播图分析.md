@@ -139,5 +139,5 @@ SDCycleScrollView采用大量叠加数据 + UICollectionView的复用技巧，�
 }
 ```
 
-参考链接
+## 参考链接  
 无限循环的图片浏览器：[https://www.cnblogs.com/kenshincui/p/3913885.html](https://www.cnblogs.com/kenshincui/p/3913885.html)
