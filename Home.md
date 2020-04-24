@@ -2,5 +2,8 @@
 1000 -- 第三方库使用与分析  
 2000 -- App性能相关，单元测试，工具  
 
+项目亮点  
+擅长点  
+需求来了怎么做  
 关于iOS开发工程师简历：[https://www.jianshu.com/p/630e6f476289](https://www.jianshu.com/p/630e6f476289)  
 iOS开发工程师 - 刘亚芳个人简历: [https://www.zybuluo.com/Rookie/note/826624](https://www.zybuluo.com/Rookie/note/826624)
