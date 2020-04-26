@@ -1,4 +1,7 @@
 ### UIView生命周期
+![](images/view/view0.png)
+![](images/view/view1.png)
+
 ### drawRect调用机制
 1、调用时机：loadView ->ViewDidload ->drawRect：  
 2、如果在UIView初始化时没有设置rect大小，将直接导致drawRect:不被自动调用。  
