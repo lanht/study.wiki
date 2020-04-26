@@ -1,6 +1,9 @@
 ### UIView生命周期
+**控制器中的View生命周期:**
 ![](images/view/view0.png)
+**控制器中的View加载过程:**
 ![](images/view/view1.png)
+view采用懒加载的方式，只有用到view时才会被创建，即才会被调用loadView->viewDidLoad这一系列函数，控制器的View是延迟加载的: 创建控制器并不一定会创建控制器的view,等用到时再加载。
 
 ### drawRect调用机制
 1、调用时机：loadView ->ViewDidload ->drawRect：  
