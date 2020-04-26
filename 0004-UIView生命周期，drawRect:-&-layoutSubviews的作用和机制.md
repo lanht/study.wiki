@@ -9,9 +9,7 @@
 **sizeToFit**:会计算出最优的 size 而且会改变自己的size
 **sizeThatFits**:会计算出最优的 size 但是不会改变 自己的 size
 
-### 
-layoutSubviews调用时机
-
+### layoutSubviews调用时机
 结论是经过搜索得到的，基于此笔者进行了验证，并得到了些结果：
 1、init初始化不会触发layoutSubviews。  
 2、addSubview会触发layoutSubviews。（当然这里frame为0，是不会调用的，同上面的drawrect:一样）  
