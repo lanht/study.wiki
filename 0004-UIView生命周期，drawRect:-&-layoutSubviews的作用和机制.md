@@ -12,7 +12,7 @@
 ### layoutSubviews调用时机
 1、init初始化不会触发layoutSubviews。  
 2、addSubview会触发layoutSubviews。（当然这里frame为0，是不会调用的，同上面的drawrect:一样）  
-3、设置view的Frame会触发layoutSubviews，(当然前提是frame的值设置前后发生了变化。) 
+3、设置view的Frame会触发layoutSubviews，(当然前提是frame的值设置前后发生了变化。)   
 4、滚动一个UIScrollView会触发layoutSubviews。  
 5、旋转屏幕会触发父UIView上的layoutSubviews事件。（这个我们开发中会经常遇到，比如屏幕旋转时，为了界面美观我们需要修改子view的frame，那就会在layoutSubview中做相应的操作）  
 6、改变一个UIView大小的时候也会触发父UIView上的layoutSubviews事件。  
