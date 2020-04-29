@@ -53,6 +53,102 @@ dataPath = [dataPath stringByAppendingFormat:@"/%@.sqlite", @"Company"];
 context.persistentStoreCoordinator = coordinator;
 ```
 
+### 三、基本操作
+1. 插入操作
+```objc
+// 创建托管对象，并指明创建的托管对象所属实体名
+Employee *emp = [NSEntityDescription insertNewObjectForEntityForName:@"Employee" inManagedObjectContext:context];
+emp.name = @"lxz";
+emp.height = @1.7;
+emp.brithday = [NSDate date];
+
+// 通过上下文保存对象，并在保存前判断是否有更改
+NSError *error = nil;
+if (context.hasChanges) {
+    [context save:&error];
+}
+
+// 错误处理
+if (error) {
+    NSLog(@"CoreData Insert Data Error : %@", error);
+}   
+```
+
+2. 删除操作
+```objc
+// 建立获取数据的请求对象，指明对Employee实体进行删除操作
+NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:@"Employee"];
+
+// 创建谓词对象，过滤出符合要求的对象，也就是要删除的对象
+NSPredicate *predicate = [NSPredicate predicateWithFormat:@"name = %@", @"lxz"];
+request.predicate = predicate;
+
+// 执行获取操作，找到要删除的对象
+NSError *error = nil;
+NSArray<Employee *> *employees = [context executeFetchRequest:request error:&error];
+
+// 遍历符合删除要求的对象数组，执行删除操作
+[employees enumerateObjectsUsingBlock:^(Employee * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
+    [context deleteObject:obj];
+}];
+
+// 保存上下文
+if (context.hasChanges) {
+    [context save:nil];
+}
+
+// 错误处理
+if (error) {
+    NSLog(@"CoreData Delete Data Error : %@", error);
+}
+```
+
+3. 修改操作
+```objc
+// 建立获取数据的请求对象，并指明操作的实体为Employee
+NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:@"Employee"];
+
+// 创建谓词对象，设置过滤条件
+NSPredicate *predicate = [NSPredicate predicateWithFormat:@"name = %@", @"lxz"];
+request.predicate = predicate;
+
+// 执行获取请求，获取到符合要求的托管对象
+NSError *error = nil;
+NSArray<Employee *> *employees = [context executeFetchRequest:request error:&error];
+[employees enumerateObjectsUsingBlock:^(Employee * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
+    obj.height = @3.f;
+}];
+
+// 将上面的修改进行存储
+if (context.hasChanges) {
+    [context save:nil];
+}
+
+// 错误处理
+if (error) {
+    NSLog(@"CoreData Update Data Error : %@", error);
+}
+```
+
+4. 查找操作
+```objc
+// 建立获取数据的请求对象，指明操作的实体为Employee
+NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:@"Employee"];
+
+// 执行获取操作，获取所有Employee托管对象
+NSError *error = nil;
+NSArray<Employee *> *employees = [context executeFetchRequest:request error:&error];
+[employees enumerateObjectsUsingBlock:^(Employee * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
+    NSLog(@"Employee Name : %@, Height : %@, Brithday : %@", obj.name, obj.height, obj.brithday);
+}];
+
+// 错误处理
+if (error) {
+    NSLog(@"CoreData Ergodic Data Error : %@", error);
+}
+```
+查找操作最简单粗暴，因为是演示代码，所以直接将所有Employee表中的托管对象加载出来。在实际开发中肯定不会这样做，只需要加载需要的数据。后面还会讲到一些更高级的操作，会涉及到获取方面的东西。
+
 ### 参看链接
 Core Data 概述:(相关CoreData系列文章)[https://objccn.io/issue-4-1/](https://objccn.io/issue-4-1/)  
 认识CoreData - 初识CoreData(写了CoreData系列文章，都可以看看)：[https://www.jianshu.com/p/c0e12a897971](https://www.jianshu.com/p/c0e12a897971)
