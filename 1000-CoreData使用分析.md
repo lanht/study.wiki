@@ -10,10 +10,49 @@ CoreData是Apple官方为iOS提供的一个数据持久化方案，其本质是�
  -- **NSPersistentStoreCoordinator**：持久化存储调度器，用来处理磁盘持久化数据和实体类对象的相互转化，后面简称PSC  
  -- **NSPersistentStore**：持久化存储器，负责磁盘持久化数据存取，后面简称PS  
  -- **NSEntityDescription**：用来描述实体
- -- **NSFetchRequest**：查询请求
+ -- **NSFetchRequest**：操作请求
 
 + CoreData的总体框架如下图  
 ![](images/db/db1.jpg)  
 在上层通过MOC操作对应的托管对象，然后MOC会将操作传递给PSC，PSC通过托管对象模型中的映射关系，再将托管对象的操作转化为对底层数据的操作，进行数据存取操作。
 
-### 二、工作流程
+### 二、简单创建流程
+1.模型文件操作  
+   1.1 创建模型文件，后缀为`.xcdatamodeld`。创建模型文件之后，可以在内部进行添加实体等操作（用于表示数据库文件的数据结构）。  
+   1.2 添加实体（表示数据库文件的表结构），添加实体后需要通过实体来创建托管对象类文件。  
+   1.3 天剑属性并设置类型，可以在属性的右侧面板中设置默认值等选项。（每种数据类型设置的选项是不同的）。  
+   1.4 创建请求模板，设置配置模板等。 
+   1.5 根据指定实体，创建托管对象类文件（基于`NSManagedObject`）.  
+
+2. 实例化上下文对象  
+   2.1 创建托管上下文（`NSManagedObjectContext`）。  
+   2.2 创建托管对象模型（`NSManagedObjectModel`）。  
+   2.3 根据托管对象模型，创建持久化存储协调器（`NSPersistentStoreCoordinator`）。  
+   2.4 关联并创建本地数据库文件，并返回持久化存储持对象（`NSPersistentStore`）。
+   2.5 将持久化存储协调器赋值给托管对象上下文，完成基本创建。
+
+3. 示例
+下面是根据Company模型文件，创建了一个主队列并发类型的MOC  
+```objc
+// 创建上下文对象，并发队列设置为主队列
+NSManagedObjectContext *context = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+
+// 创建托管对象模型，并使用Company.momd路径当做初始化参数
+NSURL *modelPath = [[NSBundle mainBundle] URLForResource:@"Company" withExtension:@"momd"];
+NSManagedObjectModel *model = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelPath];
+
+// 创建持久化存储调度器
+NSPersistentStoreCoordinator *coordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:model];
+
+// 创建并关联SQLite数据库文件，如果已经存在则不会重复创建
+NSString *dataPath = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).lastObject;
+dataPath = [dataPath stringByAppendingFormat:@"/%@.sqlite", @"Company"];
+[coordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:dataPath] options:nil error:nil];
+
+// 上下文对象设置属性为持久化存储器
+context.persistentStoreCoordinator = coordinator;
+```
+
+### 参看链接
+Core Data 概述:(相关CoreData系列文章)[https://objccn.io/issue-4-1/](https://objccn.io/issue-4-1/)  
+认识CoreData - 初识CoreData(写了CoreData系列文章，都可以看看)：[https://www.jianshu.com/p/c0e12a897971](https://www.jianshu.com/p/c0e12a897971)
