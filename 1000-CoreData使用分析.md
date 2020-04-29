@@ -9,9 +9,10 @@ CoreData是Apple官方为iOS提供的一个数据持久化方案，其本质是�
  -- **NSManagedObjectContext**：托管对象上下文，管理托管对象，后面简称MOC  
  -- **NSPersistentStoreCoordinator**：持久化存储调度器，用来处理磁盘持久化数据和实体类对象的相互转化，后面简称PSC  
  -- **NSPersistentStore**：持久化存储器，负责磁盘持久化数据存取，后面简称PS  
+ -- **NSEntityDescription**：用来描述实体
 
 + CoreData的总体框架如下图  
 ![](images/db/db1.jpg)  
 在上层通过MOC操作对应的托管对象，然后MOC会将操作传递给PSC，PSC通过托管对象模型中的映射关系，再将托管对象的操作转化为对底层数据的操作，进行数据存取操作。
 
-### 二、使用方法
+### 二、工作流程方法
