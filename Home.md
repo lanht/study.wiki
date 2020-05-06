@@ -2,6 +2,8 @@
 1000 -- 第三方库使用与分析  
 2000 -- App性能相关，单元测试，工具  
 
+Swift算法俱乐部:[https://github.com/raywenderlich/swift-algorithm-club](https://github.com/raywenderlich/swift-algorithm-club)
+
 ### 数据库模块
 + 介绍
 + 常用类
