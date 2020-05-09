@@ -166,6 +166,121 @@ if (error) {
 
 
 ### 五、多线程
+在业务比较复杂的情况下，需要进行大量数据处理，并且还需要涉及到UI的操作。对于这种复杂需求，如果都放在主队列中，对性能和界面流畅度都会有很大的影响，导致用户体验非常差，降低屏幕FPS。对于这种情况，可以采取多个MOC配合的方式。
+
+**Core Data多线程操作的基本原则**
+不允许跨线程访问MOC： 在某一个MOC上的CRUD操作只能在它的操作线程上进行
+不允许跨线程访问MO：对MO的操作只能在它所属的MOC的操作线程上进行。需要注意的是，访问一个FRC的fetchedObjects数组也只能在FRC所属的MOC的操作线程上进行
+
+**iOS5之前使用多个MOC**
+
+在iOS5之前实现MOC的多线程，可以创建多个MOC，多个MOC使用同一个PSC，并让多个MOC实现数据同步。通过这种方式不用担心PSC在调用过程中的线程问题，MOC在使用PSC进行save操作时，会对PSC进行加锁，等当前加锁的MOC执行完操作之后，其他MOC才能继续执行操作。
+
+每一个PSC都对应着一个持久化存储区，PSC知道存储区中数据存储的数据结构，而MOC需要使用这个PSC进行save操作的实现。
+这样做有一个问题，当一个MOC发生改变并持久化到本地时，系统并不会将其他MOC缓存在内存中的NSManagedObject对象改变。所以这就需要我们在MOC发生改变时，将其他MOC数据更新。
+
+根据上面的解释，在下面例子中创建了一个主队列的mainMOC，主要用于UI操作。一个私有队列的backgroundMOC，用于除UI之外的耗时操作，两个MOC使用的同一个PSC。
+
+```objc
+// 获取PSC实例对象
+- (NSPersistentStoreCoordinator *)persistentStoreCoordinator {
+
+    // 创建托管对象模型，并指明加载Company模型文件
+    NSURL *modelPath = [[NSBundle mainBundle] URLForResource:@"Company" withExtension:@"momd"];
+    NSManagedObjectModel *model = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelPath];
+
+    // 创建PSC对象，并将托管对象模型当做参数传入，其他MOC都是用这一个PSC。
+    NSPersistentStoreCoordinator *PSC = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:model];
+
+    // 根据指定的路径，创建并关联本地数据库
+    NSString *dataPath = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).lastObject;
+    dataPath = [dataPath stringByAppendingFormat:@"/%@.sqlite", @"Company"];
+    [PSC addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:[NSURL fileURLWithPath:dataPath] options:nil error:nil];
+
+    return PSC;
+}
+
+// 初始化用于本地存储的所有MOC
+- (void)createManagedObjectContext {
+
+    // 创建PSC实例对象，其他MOC都用这一个PSC。
+    NSPersistentStoreCoordinator *PSC = self.persistentStoreCoordinator;
+
+    // 创建主队列MOC，用于执行UI操作
+    NSManagedObjectContext *mainMOC = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    mainMOC.persistentStoreCoordinator = PSC;
+
+    // 创建私有队列MOC，用于执行其他耗时操作
+    NSManagedObjectContext *backgroundMOC = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    backgroundMOC.persistentStoreCoordinator = PSC;
+
+    // 通过监听NSManagedObjectContextDidSaveNotification通知，来获取所有MOC的改变消息
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(contextChanged:) name:NSManagedObjectContextDidSaveNotification object:nil];
+}
+
+// MOC改变后的通知回调
+- (void)contextChanged:(NSNotification *)noti {
+    NSManagedObjectContext *MOC = noti.object;
+    // 这里需要做判断操作，判断当前改变的MOC是否我们将要做同步的MOC，如果就是当前MOC自己做的改变，那就不需要再同步自己了。
+    // 由于项目中可能存在多个PSC，所以下面还需要判断PSC是否当前操作的PSC，如果不是当前PSC则不需要同步，不要去同步其他本地存储的数据。
+    [MOC performBlock:^{
+        // 直接调用系统提供的同步API，系统内部会完成同步的实现细节。
+        [MOC mergeChangesFromContextDidSaveNotification:noti];
+    }];
+}
+```
+在上面的Demo中，创建了一个PSC，并将其他MOC都关联到这个PSC上，这样所有的MOC执行本地持久化相关的操作时，都是通过同一个PSC进行操作的。并在下面添加了一个通知，这个通知是监听所有MOC执行save操作后的通知，并在通知的回调方法中进行数据的合并。
+
+**iOS5之后使用多个MOC**
+
+在iOS5之后，MOC可以设置parentContext，一个parentContext可以拥有多个ChildContext。在ChildContext执行save操作后，会将操作push到parentContext，由parentContext去完成真正的save操作，而ChildContext所有的改变都会被parentContext所知晓，这解决了之前MOC手动同步数据的问题。
+
+需要注意的是，在ChildContext调用save方法之后，此时并没有将数据写入存储区，还需要调用parentContext的save方法。因为ChildContext并不拥有PSC，ChildContext也不需要设置PSC，所以需要parentContext调用PSC来执行真正的save操作。也就是只有拥有PSC的MOC执行save操作后，才是真正的执行了写入存储区的操作。
+```objc
+- (void)createManagedObjectContext {
+    // 创建PSC实例对象，还是用上面Demo的实例化代码
+    NSPersistentStoreCoordinator *PSC = self.persistentStoreCoordinator;
+
+    // 创建主队列MOC，用于执行UI操作
+    NSManagedObjectContext *mainMOC = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    mainMOC.persistentStoreCoordinator = PSC;
+
+    // 创建私有队列MOC，用于执行其他耗时操作，backgroundMOC并不需要设置PSC
+    NSManagedObjectContext *backgroundMOC = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    backgroundMOC.parentContext = mainMOC;
+
+    // 私有队列的MOC和主队列的MOC，在执行save操作时，都应该调用performBlock:方法，在自己的队列中执行save操作。
+    // 私有队列的MOC执行完自己的save操作后，还调用了主队列MOC的save方法，来完成真正的持久化操作，否则不能持久化到本地
+    [backgroundMOC performBlock:^{
+        [backgroundMOC save:nil];
+    
+        [mainMOC performBlock:^{
+            [mainMOC save:nil];
+        }];
+    }];
+}
+```
+上面例子中创建一个主队列的mainMOC，来完成UI相关的操作。创建私有队列的backgroundMOC，处理复杂逻辑以及数据处理操作，在实际开发中可以根据需求创建多个backgroundMOC。需要注意的是，在backgroundMOC执行完save方法后，又在mainMOC中执行了一次save方法，这步是很重要的。
+
+### 多个MOC面临的多线程问题
+**1.线程安全**
+无论是MOC还是托管对象，都不应该在其他MOC的线程中执行操作，这两个API都不是线程安全的。但MOC可以在其他MOC线程中调用performBlock:方法，切换到自己的线程执行操作。
+
+如果其他MOC想要拿到托管对象，并在自己的队列中使用托管对象，这是不允许的，托管对象是不能直接传递到其他MOC的线程的。但是可以通过获取NSManagedObject的NSManagedObjectID对象，在其他MOC中通过NSManagedObjectID对象，从持久化存储区中获取NSManagedObject对象，这样就是允许的。NSManagedObjectID是线程安全，并且可以跨线程使用的。
+
+可以通过MOC获取NSManagedObjectID对应的NSManagedObject对象，例如下面几个MOC的API。
+
+```objc
+NSManagedObject *object = [context objectRegisteredForID:objectID];
+NSManagedObject *object = [context objectWithID:objectID];
+```
+
+通过NSManagedObject对象的objectID属性，获取NSManagedObjectID类型的objectID对象。
+```objc
+NSManagedObjectID *objectID = object.objectID;
+```
+
+**2.MOC同步时机**
 
 ### 参看链接
 Core Data 概述:(相关CoreData系列文章)[https://objccn.io/issue-4-1/](https://objccn.io/issue-4-1/)  
