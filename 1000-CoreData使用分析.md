@@ -281,7 +281,26 @@ NSManagedObjectID *objectID = object.objectID;
 ```
 
 **2.MOC同步时机**
+设置MOC的parentContext属性之后，parent对于child的改变是知道的，但是child对于parent的改变是不知道的。苹果这样设计，应该是为了更好的数据同步。
+```objc
+Employee *emp = [NSEntityDescription insertNewObjectForEntityForName:@"Employee" inManagedObjectContext:backgroundMOC];
+emp.name = @"lxz";
+emp.brithday = [NSDate date];
+emp.height = @1.7f;
+
+[backgroundMOC performBlock:^{
+    [backgroundMOC save:nil];
+    [mainMOC performBlock:^{
+        [mainMOC save:nil];
+    }];
+}];
+```
+在上面这段代码中，mainMOC是backgroundMOC的parentContext。在backgroundMOC执行save方法前，backgroundMOC和mainMOC都不能获取到Employee的数据，在backgroundMOC执行完save方法后，自身上下文发生改变的同时，也将改变push到mainMOC中，mainMOC也具有了Employee对象。
+
+所以在backgroundMOC的save方法执行时，是对内存中的上下文做了改变，当拥有PSC的mainMOC执行save方法后，是对本地存储区做了改变。
 
 ### 参看链接
 Core Data 概述:(相关CoreData系列文章)[https://objccn.io/issue-4-1/](https://objccn.io/issue-4-1/)  
 认识CoreData - 初识CoreData(写了CoreData系列文章，都可以看看)：[https://www.jianshu.com/p/c0e12a897971](https://www.jianshu.com/p/c0e12a897971)
+
+Core Data三层设计方案：[https://github.com/ChenYongJunM/CoreDataMultithread](https://github.com/ChenYongJunM/CoreDataMultithread)
